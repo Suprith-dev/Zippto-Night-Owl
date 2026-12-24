@@ -1,0 +1,166 @@
+{
+  "row_reconciliation": {
+    "raw_rows": 340249,
+    "duplicate_order_id_rows_removed": 3702,
+    "exact_row_duplicates_in_raw": 1133,
+    "representation_variant_duplicates_removed": 2569,
+    "unique_order_ids": 336547,
+    "unique_test_rows_removed": 900,
+    "raw_test_rows": 917,
+    "non_test_unique_rows": 335647,
+    "delivered_orders_final": 316981,
+    "cancelled_orders_excluded": 8661,
+    "refund_events_linked": 10005,
+    "reconciles_exactly": true
+  },
+  "issues": [
+    {
+      "issue": "City spelling, casing & whitespace variants",
+      "rows_affected": 102359,
+      "action": "Trimmed whitespace, lowercased, mapped aliases (Bangalore/BLR -> Bengaluru, Bombay -> Mumbai, Gurgaon -> Gurugram, Hyd -> Hyderabad), validated against stores.csv.",
+      "before": 13,
+      "after": 4,
+      "status": "Fixed"
+    },
+    {
+      "issue": "Mixed UTC and IST timestamps",
+      "rows_affected": 102224,
+      "action": "Converted legacy_pos UTC timestamps ('Z' suffix) to IST (+05:30). Left app IST timestamps unchanged.",
+      "before": 102224,
+      "after": 0,
+      "status": "Fixed"
+    },
+    {
+      "issue": "Duplicate order records (exact + normalized variants)",
+      "rows_affected": 3702,
+      "action": "Normalized city & timezone first, verified 0 conflicts across all 13 substantive fields, deduplicated by canonical order_id (preferring app/canonical records).",
+      "before": 340249,
+      "after": 336547,
+      "status": "Fixed"
+    },
+    {
+      "issue": "Test / QA orders (is_test = True)",
+      "rows_affected": 900,
+      "action": "Removed all test orders (917 raw rows -> 900 unique after dedup; 870 delivered, 30 cancelled). All 917 matched customers outside customers.csv.",
+      "before": 336547,
+      "after": 335647,
+      "status": "Fixed"
+    },
+    {
+      "issue": "Cancelled orders",
+      "rows_affected": 8661,
+      "action": "Excluded from delivered KPIs and revenue; retained separately in cancelled_orders table for audit.",
+      "before": 335647,
+      "after": 326986,
+      "status": "Handled"
+    },
+    {
+      "issue": "Refund rows (negative GMV, -R suffix)",
+      "rows_affected": 10005,
+      "action": "Linked each -R refund row to its original delivered order; excluded from order count; attributed refund amount to original order's city, time band, week & economics.",
+      "before": 10005,
+      "after": 0,
+      "status": "Fixed"
+    },
+    {
+      "issue": "Blank promo_code values",
+      "rows_affected": 280899,
+      "action": "Preserved as 'NONE' (no recorded promotion); not imputed or dropped.",
+      "before": 280899,
+      "after": 0,
+      "status": "Explained"
+    },
+    {
+      "issue": "Missing delivered_minutes",
+      "rows_affected": 18921,
+      "action": "Confirmed 0 missing on DELIVERED orders; all missing values occur only on CANCELLED and REFUNDED events where delivery duration is not applicable.",
+      "before": 0,
+      "after": 0,
+      "status": "Explained"
+    }
+  ],
+  "breakdown": {
+    "raw_utc_rows": 102224,
+    "raw_ist_rows": 238025,
+    "invalid_timestamps": 0,
+    "unmapped_cities": 0,
+    "city_alias_counts": {
+      "Bombay": 15687,
+      "mumbai": 15577,
+      "bengaluru ": 11624,
+      "Bangalore": 11578,
+      "BLR": 11501,
+      "Gurgaon": 9228,
+      "gurugram": 9088,
+      "hyderabad ": 9041,
+      "Hyd": 9035
+    },
+    "order_store_city_mismatches": 0,
+    "duplicate_conflicts": {
+      "customer_id": 0,
+      "store_id": 0,
+      "rider_id": 0,
+      "city": 0,
+      "created_at_ist": 0,
+      "status": 0,
+      "gmv": 0,
+      "discount": 0,
+      "delivery_fee": 0,
+      "promo_code_clean": 0,
+      "promised_minutes": 0,
+      "delivered_minutes": 0,
+      "is_test": 0
+    },
+    "duplicates_removed_by_status": {
+      "DELIVERED": 3477,
+      "REFUNDED": 123,
+      "CANCELLED": 102
+    },
+    "test_removed_by_status": {
+      "DELIVERED": 870,
+      "CANCELLED": 30
+    },
+    "neg_gmv_non_refund": 0,
+    "neg_discount_raw": 0,
+    "neg_fee_raw": 0,
+    "delivered_minutes_null_by_status": {
+      "CANCELLED": 8793,
+      "DELIVERED": 0,
+      "REFUNDED": 10128
+    },
+    "refunds_without_r_suffix": 0,
+    "duplicate_refunds_per_order": 0,
+    "orphan_refunds": 0,
+    "refunds_post_launch_for_pre_launch_orders": 33,
+    "missing_customer_refs_after_test_removal": 0,
+    "missing_store_refs_after_test_removal": 0,
+    "missing_rider_refs_after_test_removal": 0,
+    "duplicate_experiment_assignments": 0,
+    "customers_without_experiment": 0,
+    "experiments_without_customer": 0,
+    "orders_without_experiment": 0,
+    "pre_launch_delivered_night_orders": 0,
+    "post_launch_non_enabled_night_orders": 0,
+    "post_launch_delivered_orders": 173726,
+    "post_launch_night_orders": 29343,
+    "post_launch_day_orders": 144383,
+    "post_launch_week_max_order": "2026-11-22 23:59:33",
+    "post_launch_week17_refund_events": 36
+  },
+  "cost_parameters": {
+    "gross_margin_on_goods": 0.22,
+    "packaging_cost_per_order": 7.0,
+    "night_store_cost_per_store_per_night_inr": 2300.0
+  },
+  "fixed_cost_reconciliation": {
+    "night_enabled_stores": 16,
+    "scheduled_nights": 56,
+    "total_store_nights": 896,
+    "zero_order_store_nights": 0,
+    "scheduled_total_inr": 2060800.0,
+    "allocated_total_inr": 2060800.0,
+    "unallocated_total_inr": 0.0,
+    "order_level_allocated_sum_inr": 2060800.0,
+    "reconciles": true
+  }
+}

@@ -1,0 +1,13 @@
+week_num,type,model,night_orders,range_low,range_high
+9,Historical,3-Week Moving Average,3946.0,,
+10,Historical,3-Week Moving Average,3766.0,,
+11,Historical,3-Week Moving Average,3791.0,,
+12,Historical,3-Week Moving Average,3560.0,,
+13,Historical,3-Week Moving Average,3538.0,,
+14,Historical,3-Week Moving Average,3637.0,,
+15,Historical,3-Week Moving Average,3567.0,,
+16,Historical,3-Week Moving Average,3538.0,,
+17,Forecast,3-Week Moving Average,3580.7,3425.7,3735.6
+18,Forecast,3-Week Moving Average,3580.7,3361.5,3799.8
+19,Forecast,3-Week Moving Average,3580.7,3312.3,3849.1
+20,Forecast,3-Week Moving Average,3580.7,3270.7,3890.6
