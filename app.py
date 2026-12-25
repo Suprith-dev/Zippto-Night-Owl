@@ -7,6 +7,7 @@ Run locally with:
 from __future__ import annotations
 
 import json
+import pickle
 from pathlib import Path
 from typing import Any
 
@@ -94,9 +95,53 @@ def plotly_layout(fig: go.Figure, title: str = "", y_title: str = "", height: in
     return fig
 
 
-@st.cache_resource(show_spinner="Preparing the verified order dataset…")
+CACHE_BUNDLE_PATH = PROJECT_ROOT / "data" / "processed" / "dashboard_bundle.pkl"
+
+
+def _cache_is_fresh() -> bool:
+    """Return True if the precomputed dashboard bundle exists and is newer than key inputs."""
+    if not (CACHE_BUNDLE_PATH.exists() and DB_PATH.exists()):
+        return False
+    cache_mtime = CACHE_BUNDLE_PATH.stat().st_mtime
+    check_paths = [
+        DB_PATH,
+        PROJECT_ROOT / "data" / "raw" / "orders.csv",
+        PROJECT_ROOT / "data" / "raw" / "cost_sheet.json",
+        OUTPUTS_DIR / "data_quality.json",
+        OUTPUTS_DIR / "unit_economics.csv",
+        OUTPUTS_DIR / "CFO_Memo.pdf",
+        OUTPUTS_DIR / "Zippto_Night_Owl_Report.pdf",
+    ]
+    return all(not p.exists() or p.stat().st_mtime <= cache_mtime for p in check_paths)
+
+
+def _compact_delivered(delivered: pd.DataFrame) -> pd.DataFrame:
+    """Keep only post-launch fields needed by interactive dashboard pages."""
+    keep_cols = [
+        "order_id", "customer_id", "store_id", "city", "hour", "hour_band", "time_band",
+        "week_num", "experiment_group", "is_post_launch", "is_night", "is_on_time",
+        "gmv", "net_gmv", "discount", "delivery_fee", "goods_margin_refund_adj",
+        "net_revenue", "rider_cost", "packaging_cost", "variable_contribution",
+        "allocated_night_store_cost",
+    ]
+    compact = delivered.loc[delivered["is_post_launch"], keep_cols].copy()
+    for col in ["order_id", "customer_id", "store_id", "city", "hour_band", "time_band", "experiment_group"]:
+        compact[col] = compact[col].astype("string[pyarrow]")
+    return compact
+
+
+@st.cache_resource(show_spinner="Loading dashboard data…")
 def load_all_data() -> dict[str, Any]:
-    """Load canonical cleaned data, SQLite answers, experiment, forecast, and reports."""
+    """Load precomputed dashboard bundle (<1s) or rebuild via pipeline when missing/stale."""
+    if _cache_is_fresh():
+        try:
+            with open(CACHE_BUNDLE_PATH, "rb") as fh:
+                bundle = pickle.load(fh)
+            if isinstance(bundle, dict) and {"data", "answers", "question_details", "experiment", "forecast"} <= bundle.keys():
+                return bundle
+        except Exception:
+            pass  # Fall through cleanly to rebuild
+
     data = run_pipeline()
     answers_df, question_details = export_answers(DB_PATH, OUTPUTS_DIR)
     exp_results = run_experiment_analysis(
@@ -111,26 +156,24 @@ def load_all_data() -> dict[str, Any]:
     if not memo_path.exists() or not report_path.exists():
         build_all_reports(data, answers_df, question_details, exp_results, fc_results, OUTPUTS_DIR)
 
-    # Dashboard views use post-launch orders; the full 16-week fact table remains
-    # in SQLite and the exported research answers. Keep only fields needed by
-    # interactive pages to reduce persistent RAM and prevent duplicate caches.
-    keep_cols = ["order_id","customer_id","store_id","city","hour","hour_band","time_band",
-                 "week_num","experiment_group","is_post_launch","is_night","is_on_time",
-                 "gmv","net_gmv","discount","delivery_fee","goods_margin_refund_adj",
-                 "net_revenue","rider_cost","packaging_cost","variable_contribution",
-                 "allocated_night_store_cost"]
-    compact = data["delivered"].loc[data["delivered"]["is_post_launch"], keep_cols].copy()
-    for col in ["order_id","customer_id","store_id","city","hour_band","time_band","experiment_group"]:
-        compact[col] = compact[col].astype("string[pyarrow]")
-    data = {"delivered":compact, **{k:data[k] for k in
-        ("stores","cost_sheet","audit","unit_economics","store_night_calendar")}}
-    return {
-        "data": data,
+    compact_data = {
+        "delivered": _compact_delivered(data["delivered"]),
+        **{k: data[k] for k in ("stores", "cost_sheet", "audit", "unit_economics", "store_night_calendar")},
+    }
+    bundle = {
+        "data": compact_data,
         "answers": answers_df,
         "question_details": question_details,
         "experiment": exp_results,
         "forecast": fc_results,
     }
+    try:
+        CACHE_BUNDLE_PATH.parent.mkdir(parents=True, exist_ok=True)
+        with open(CACHE_BUNDLE_PATH, "wb") as fh:
+            pickle.dump(bundle, fh, protocol=pickle.HIGHEST_PROTOCOL)
+    except Exception:
+        pass
+    return bundle
 
 
 def apply_filters(
