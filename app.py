@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import pickle
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 import numpy as np
 import pandas as pd
@@ -96,6 +96,9 @@ def plotly_layout(fig: go.Figure, title: str = "", y_title: str = "", height: in
 
 
 CACHE_BUNDLE_PATH = PROJECT_ROOT / "data" / "processed" / "dashboard_bundle.pkl"
+OPERATING_PAGES = frozenset({
+    "Executive Overview", "Profitability & Unit Economics", "Growth & Retention",
+})
 
 
 def _cache_is_fresh() -> bool:
@@ -179,11 +182,11 @@ def load_all_data() -> dict[str, Any]:
 def apply_filters(
     delivered: pd.DataFrame,
     calendar: pd.DataFrame,
-    cities: list[str],
-    hour_bands: list[str],
+    cities: Sequence[str],
+    hour_bands: Sequence[str],
     week_range: tuple[int, int],
-    exp_groups: list[str],
-    stores_sel: list[str],
+    exp_groups: Sequence[str],
+    stores_sel: Sequence[str],
     post_launch_only: bool = True,
 ) -> tuple[pd.DataFrame, pd.DataFrame, float]:
     """Filter operational orders and matching scheduled store-night calendar safely.
@@ -199,7 +202,7 @@ def apply_filters(
         & df["week_num"].between(week_range[0], week_range[1])
         & df["experiment_group"].isin(exp_groups)
         & df["store_id"].isin(stores_sel)
-    ].copy()
+    ]
 
     # Calendar applies only to night-enabled store-nights when night band is selected
     include_night = "Night (00-04)" in hour_bands
@@ -224,6 +227,22 @@ def apply_filters(
 
 def _empty_state(msg: str = "No records match the current filter selection. Broaden one or more sidebar filters.") -> None:
     st.markdown(f'<div class="callout warn">{msg}</div>', unsafe_allow_html=True)
+
+
+@st.cache_resource(max_entries=4, show_spinner=False)
+def operating_scope(
+    cities: tuple[str, ...],
+    bands: tuple[str, ...],
+    weeks: tuple[int, int],
+    groups: tuple[str, ...],
+    stores: tuple[str, ...],
+) -> tuple[pd.DataFrame, pd.DataFrame, float]:
+    """Share recent filter results across reruns and visitors. Views treat them as read-only."""
+    data = load_all_data()["data"]
+    return apply_filters(
+        data["delivered"], data["store_night_calendar"], cities, bands,
+        weeks, groups, stores, post_launch_only=False,
+    )
 
 
 def page_executive_overview(bundle: dict[str, Any], f_orders: pd.DataFrame, f_cal: pd.DataFrame, fixed_cost: float, partial_grp: bool) -> None:
@@ -945,8 +964,6 @@ def main() -> None:
     except RuntimeError as exc:
         st.error(str(exc))
         st.stop()
-    delivered = bundle["data"]["delivered"]
-    calendar = bundle["data"]["store_night_calendar"]
 
     with st.sidebar:
         st.markdown(
@@ -965,7 +982,7 @@ def main() -> None:
         page = st.radio("Navigation", PAGES, format_func=lambda v: labels[v], label_visibility="collapsed")
         st.markdown("---")
         st.markdown('<div class="nav-label">Operating filters</div>', unsafe_allow_html=True)
-        if page not in ["Executive Overview", "Profitability & Unit Economics", "Growth & Retention"]:
+        if page not in OPERATING_PAGES:
             st.caption("This page uses a fixed, full-study scope. Filters apply to the operating pages only.")
 
         def select_scope(label, options, all_label, key):
@@ -974,7 +991,7 @@ def main() -> None:
             return options if all_label in chosen else chosen
 
         with st.expander("Filter selection", expanded=page in ["Executive Overview","Profitability & Unit Economics","Growth & Retention"]):
-            all_cities = sorted(delivered["city"].unique().tolist())
+            all_cities = sorted(bundle["data"]["stores"]["city"].unique().tolist())
             sel_cities = select_scope("City", all_cities, "All cities", "scope_city")
             all_bands = [
                 "Night (00-04)", "Early Morning (04-06)", "Morning (06-12)",
@@ -988,17 +1005,12 @@ def main() -> None:
             sel_stores = select_scope("Store drill-down", avail_stores, "All stores", "scope_store")
         st.caption("Weeks 9–16 · all timestamps IST.")
 
-    f_orders, f_cal, fixed_cost = apply_filters(
-        delivered=delivered,
-        calendar=calendar,
-        cities=sel_cities,
-        hour_bands=sel_bands,
-        week_range=wk_range,
-        exp_groups=sel_groups,
-        stores_sel=sel_stores,
-        post_launch_only=True,
-    )
-    partial_grp = len(sel_groups) == 1
+    if page in OPERATING_PAGES:
+        f_orders, f_cal, fixed_cost = operating_scope(
+            tuple(sorted(sel_cities)), tuple(sorted(sel_bands)), wk_range,
+            tuple(sorted(sel_groups)), tuple(sorted(sel_stores)),
+        )
+        partial_grp = len(sel_groups) == 1
 
     if page == "Executive Overview":
         page_executive_overview(bundle, f_orders, f_cal, fixed_cost, partial_grp)
