@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zippto Night Owl | Profitability preview</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #eff5f2; color: #142d33; font: 16px system-ui, sans-serif; }
+  header { background: #142d33; color: white; padding: 42px max(24px,calc((100% - 1040px)/2)); }
+  h1 { font-size: clamp(2rem,5vw,3.5rem); margin: 0; }
+  header p { color: #c4e0d6; margin-bottom: 0; }
+  main { max-width: 1088px; margin: auto; padding: 24px; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between; }
+  select { font: inherit; padding: 9px; margin-left: 8px; border: 1px solid #728981; border-radius: 6px; background: white; }
+  a { color: #075d54; text-underline-offset: 4px; }
+  nav { display: flex; gap: 16px; flex-wrap: wrap; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 16px; margin: 20px 0; }
+  article { background: white; border: 1px solid #cddbd4; border-radius: 12px; padding: 20px; }
+  h2 { margin: 0 0 12px; font-size: 1.2rem; }
+  strong { display: block; font-size: 1.85rem; }
+  .row { display: grid; grid-template-columns: 3.5rem 1fr 6rem; gap: 10px; align-items: center; margin: 12px 0; }
+  .track { position: relative; height: 18px; background: #edf2ef; border-radius: 3px; }
+  .track i { position: absolute; height: 100%; background: #167263; border-radius: 3px; }
+  .track i.loss { background: #a73943; }
+  .signed::after { content: ''; position: absolute; left: 50%; top: 0; height: 100%; width: 1px; background: #142d33; }
+  .value { text-align: right; font-variant-numeric: tabular-nums; }
+</style>
+<header>
+  <h1>Zippto Night Owl</h1>
+  <p>Late-night delivery profitability · 28 September–22 November 2026 · IST</p>
+</header>
+<main>
+  <div class="toolbar">
+    <label for="city">City <select id="city" disabled><option>All Cities</option></select></label>
+    <nav aria-label="Project links">
+      <a href="https://zippto-night-owl16.streamlit.app/">Full Streamlit dashboard</a>
+      <a href="https://raw.githubusercontent.com/Suprith-dev/Zippto-Night-Owl/main/outputs/Zippto_Night_Owl_Report.pdf">Download PDF report</a>
+    </nav>
+  </div>
+  <p id="status" role="status">Loading published results…</p>
+  <noscript>Enable JavaScript to use the charts and City filter. The PDF report is linked above.</noscript>
+  <section id="overview" hidden>
+    <div class="grid">
+      <article><span>Delivered orders</span><strong id="orders"></strong></article>
+      <article><span>Night share of orders</span><strong id="share"></strong></article>
+      <article><span>Total night contribution</span><strong id="margin"></strong></article>
+    </div>
+    <div class="grid">
+      <article><h2>Contribution per order</h2><div id="contribution"></div><small>Zero is the center line. Night contribution includes scheduled store costs.</small></article>
+      <article><h2>Delivered orders by time band</h2><div id="volume"></div><small>Night covers 00:00–03:59 IST.</small></article>
+    </div>
+  </section>
+</main>
+<script src="preview.js" defer></script>
+</html>
