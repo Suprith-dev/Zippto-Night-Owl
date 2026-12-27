@@ -736,4 +736,19 @@ def build_all_reports(
     outputs_dir.mkdir(parents=True, exist_ok=True)
     memo_path = build_cfo_memo(data, exp_results, fc_results, outputs_dir / "CFO_Memo.pdf")
     report_path = build_full_report(data, answers_df, exp_results, fc_results, outputs_dir / "Zippto_Night_Owl_Report.pdf")
+    attach_memo(report_path, memo_path)
     return memo_path, report_path
+
+
+def attach_memo(report_path: Path, memo_path: Path) -> None:
+    """Keep the standalone decision sheet as the final report appendix."""
+    from pypdf import PdfReader, PdfWriter
+
+    memo = PdfReader(memo_path)
+    if len(memo.pages) != 1:
+        raise ValueError("CFO memo must fit on one page")
+    writer = PdfWriter(clone_from=report_path)
+    writer.append(memo, outline_item="CFO decision memo")
+    temporary = report_path.with_suffix(".tmp")
+    writer.write(temporary)
+    temporary.replace(report_path)

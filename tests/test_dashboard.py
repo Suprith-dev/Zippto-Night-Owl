@@ -49,3 +49,5 @@ def test_generated_pdfs_exist_and_cfo_memo_is_one_page():
     raw = memo.read_bytes()
     pages = re.findall(rb"/Type\s*/Page\b(?!s)", raw)
     assert len(pages) == 1, f"Expected CFO_Memo.pdf to be exactly 1 page, got {len(pages)}"
+    from pypdf import PdfReader
+    assert PdfReader(report).pages[-1].extract_text() == PdfReader(memo).pages[0].extract_text()

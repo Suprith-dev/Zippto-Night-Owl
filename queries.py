@@ -313,6 +313,13 @@ def export_answers(
     answers_df, details = run_all_questions(db_path)
     outputs_dir.mkdir(parents=True, exist_ok=True)
     answers_df.to_csv(outputs_dir / "answers.csv", index=False)
+    sections = ["# Zippto Night Owl business questions"]
+    for row in answers_df.itertuples():
+        sections.append(
+            f"## {row.q_num}. {row.question}\n\n**{row.answer}**\n\n"
+            f"{row.scope}\n\n{row.definition}\n\n```sql\n{row.sql_query}\n```"
+        )
+    (outputs_dir / "answers.md").write_text("\n\n".join(sections) + "\n", encoding="utf-8")
 
     sql_blocks = [
         "-- Zippto Night Owl: Official 12 Business Questions (SQLite)\n"

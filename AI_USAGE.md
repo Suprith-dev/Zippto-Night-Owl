@@ -100,3 +100,7 @@ own personal validation in the walkthrough.
 Final follow-up test result: `python -m pytest -q` passed 21 tests (one non-blocking dependency
 deprecation warning). The test runner and Streamlit must not rebuild the database concurrently;
 a concurrent smoke test was stopped and the suite was successfully rerun without the app running.
+
+## Follow-up audit by Codex
+
+Codex ran the existing analysis and tests, wrote a separate raw-file verification test, generated the Markdown answers, added the CFO memo appendix and corrected the interpretation of the frequency lift in the walkthrough. The local results are automated checks. Publication, personal review and hosted validation remain pending.

@@ -135,3 +135,5 @@ See [REVIEW.md](REVIEW.md) for requirement coverage and verification results. Th
 suite passed **21 tests** in the review environment. Run analysis and tests before starting
 the dashboard, not concurrently with it: both analysis and dashboard startup rebuild the
 same SQLite database. Public cloud startup and the organizer URL must still be tested.
+
+[Audit and submission guide](SUBMISSION.md) · [Data dictionary](DATA_DICTIONARY.md) · [Twelve answers and SQL](outputs/answers.md)
